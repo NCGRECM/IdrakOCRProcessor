@@ -1,7 +1,9 @@
 package com.dataserve.ocr.tasks;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.TimerTask;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
@@ -70,10 +72,38 @@ public class StarterTask extends TimerTask {
             dm = new DatabaseManager();
             executor = (ThreadPoolExecutor) Executors.newFixedThreadPool(Config.getNumberOfProcessingThreads());
 
+            // Safety brake against an endless upload loop.
+            //
+            // fetchDocuments()/haveMoreDocuments() select on OCR_STATUS NOT IN
+            // (exculded_fetch_document_status_for_OCR). A document whose upload fails is set to
+            // STATUS_FAIL (6), so unless 6 is in that excluded list it is selected again on the next
+            // iteration, encrypted again, and uploaded to the client CMIS as a brand-new object. With
+            // a permanent failure - a disabled gateway FuncId, for example - that never ends: the run
+            // keeps looping, the JVM never exits, and the next cron firing stacks another JVM on top.
+            //
+            // So: if an iteration returns exactly the same document ids as the one before it, nothing
+            // moved, and there is no point trying a third time. Stop the run and let the next one
+            // retry. Each document is attempted at most twice per run.
+            Set<String> previousBatch = null;
+
             while (dm.haveMoreDocuments()) {
                 queue.clear();
                 Log.debug("Fetching documents awaiting OCR upload ...");
                 List<DocumentBean> docIds = dm.fetchDocuments();
+
+                Set<String> currentBatch = new HashSet<>();
+                for (DocumentBean docId : docIds) {
+                    currentBatch.add(docId.getDocumentId());
+                }
+                if (currentBatch.equals(previousBatch)) {
+                    Log.error("Upload phase made no progress - the same " + currentBatch.size()
+                            + " document(s) were returned twice in a row. Stopping this run to avoid"
+                            + " re-uploading duplicates to the client CMIS. The documents stay at"
+                            + " OCR_STATUS=" + DocumentBean.STATUS_FAIL + " and will be retried on the"
+                            + " next run.");
+                    break;
+                }
+                previousBatch = currentBatch;
 
                 Log.debug("Queueing Idrak upload tasks for " + docIds.size() + " document(s) ...");
                 for (DocumentBean docId : docIds) {

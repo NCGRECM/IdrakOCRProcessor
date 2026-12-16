@@ -142,6 +142,16 @@ public class IdrakOcrSoapClient {
             connection.setRequestProperty("SOAPAction", "\"" + SOAP_ACTION + "\"");
             connection.setRequestProperty("Authorization", "Bearer " + accessToken);
 
+            Log.debug("IdrakOcrSoapClient: >>> OUTGOING REQUEST"
+                    + "\n  URL           = " + url
+                    + "\n  RqUID         = " + rqUid
+                    + "\n  SCId          = " + Config.getIdrakOcrScid()
+                    + "\n  ServiceId     = " + Config.getIdrakOcrServiceId()
+                    + "\n  FuncId        = " + funcId
+                    + "\n  SOAPAction    = " + SOAP_ACTION
+                    + "\n  Authorization = Bearer " + accessToken
+                    + "\n  Body          = " + requestXml);
+
             byte[] body = requestXml.getBytes("UTF-8");
             connection.setRequestProperty("Content-Length", String.valueOf(body.length));
             try (OutputStream os = connection.getOutputStream()) {

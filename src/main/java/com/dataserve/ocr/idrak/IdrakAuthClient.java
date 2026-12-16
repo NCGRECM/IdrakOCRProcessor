@@ -78,7 +78,7 @@ public class IdrakAuthClient {
 					+ ", expires_in=" + expiresIn
 					+ ", scope=" + scope
 					+ ", access_token_length=" + accessToken.length());
-
+            Log.debug("Idrak login: DEBUG access_token=" + accessToken);
 			Log.debug("Idrak login: completed successfully");
 			return new IdrakTokenResponse(accessToken, tokenType, expiresIn, scope);
 		} catch (IOException e) {

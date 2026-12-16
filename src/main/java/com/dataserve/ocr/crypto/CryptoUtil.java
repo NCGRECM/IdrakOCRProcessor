@@ -116,7 +116,23 @@ public class CryptoUtil {
         try (InputStream is = openResourceOrFile(path)) {
             CertificateFactory cf = CertificateFactory.getInstance("X.509");
             X509Certificate cert = (X509Certificate) cf.generateCertificate(is);
-            cert.checkValidity(); // throws CertificateExpiredException if expired - e.g. the current Idrak cert on file
+            // An expired certificate is logged but NOT treated as fatal. Encrypting with a public
+            // key does not technically require a valid-dated certificate, and stopping the whole
+            // upload pipeline because Idrak have not reissued theirs yet costs more than it saves.
+            // Note: if Idrak change their key along with the certificate, files encrypted with the
+            // old key can no longer be decrypted on their side - so a renewed certificate must
+            // still be requested, the warning below is not something to live with indefinitely.
+            try {
+                cert.checkValidity();
+            } catch (java.security.cert.CertificateExpiredException e) {
+                Log.warn("Idrak certificate " + path + " EXPIRED on " + cert.getNotAfter()
+                        + " - continuing to encrypt with its public key. Request a renewed"
+                        + " certificate from Idrak; if their key changed, they will not be able to"
+                        + " decrypt the uploaded files.");
+            } catch (java.security.cert.CertificateNotYetValidException e) {
+                Log.warn("Idrak certificate " + path + " is NOT YET VALID before "
+                        + cert.getNotBefore() + " - continuing to encrypt with its public key.");
+            }
             return cert.getPublicKey();
         }
     }
