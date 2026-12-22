@@ -5,6 +5,7 @@ import com.dataserve.ocr.tasks.StarterTask;
 public class TaskScheduler {
 	
 	public static void main(String[] args) {
+        System.setProperty("sun.net.http.allowRestrictedHeaders", "true");
 		// This line is to improve performance on java versions that are prior to 1.8.0_191 or 9.0.4
 		if (isOptimizationConfigurationNeeded()) {		
 			System.setProperty("sun.java2d.cmm", "sun.java2d.cmm.kcms.KcmsServiceProvider");

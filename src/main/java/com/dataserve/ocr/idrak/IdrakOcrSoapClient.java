@@ -161,7 +161,7 @@ public class IdrakOcrSoapClient {
             int statusCode = connection.getResponseCode();
             String responseBody = readResponse(statusCode == HttpURLConnection.HTTP_OK
                     ? connection.getInputStream() : connection.getErrorStream());
-
+            Log.debug("IdrakOcrSoapClient: <<< RESPONSE HTTP " + statusCode + "\n" + responseBody);
             if (statusCode != HttpURLConnection.HTTP_OK) {
                 Log.error("IdrakOcrSoapClient: HTTP " + statusCode + " response=" + responseBody);
                 throw new IdrakException("Idrak OCR SOAP call failed with HTTP status " + statusCode + ": " + responseBody);

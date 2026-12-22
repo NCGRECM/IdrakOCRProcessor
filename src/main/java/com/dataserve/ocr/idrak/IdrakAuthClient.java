@@ -30,6 +30,8 @@ public class IdrakAuthClient {
 			connection.setReadTimeout(Config.getIdrakReadTimeout());
 			connection.setDoOutput(true);
 			connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+            connection.setRequestProperty("Host", "loginpp.etimad.sa:443");
+            Log.debug("Idrak login: Host header = " + connection.getRequestProperty("Host"));
 			if (hasValue(Config.getIdrakCookie())) {
 				connection.setRequestProperty("Cookie", Config.getIdrakCookie());
 				Log.debug("Idrak login: cookie header enabled");
